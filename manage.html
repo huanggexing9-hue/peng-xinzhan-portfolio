@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>作品管理 · 彭新展</title>
   <link rel="icon" href="assets/images/cat-cutout.webp" type="image/webp">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="manage.css?v=3">
   <script src="manage.js?v=4" defer></script>
 </head>
@@ -22,10 +22,11 @@
   <main id="main" class="shell manage-shell">
     <div class="manage-intro">
       <h1>作品管理<span class="name-dot" aria-hidden="true">.</span></h1>
-      <p>请用 <strong>huanggexing9-hue</strong> 登录 GitHub 确认变更。观看链接直接打开公开作品集。</p>
+      <p>上传、替换和删除作品时，请用 <strong>huanggexing9-hue</strong> 登录 GitHub 确认。</p>
       <div class="manage-toolbar">
         <a class="button button-primary" href="#add-work">新增视频 <span aria-hidden="true">↓</span></a>
         <button id="copy-public-link" class="button button-outline" type="button">复制观看链接</button>
+        <a class="button button-outline" href="https://github.com/login" target="_blank" rel="noopener noreferrer">登录 GitHub <span aria-hidden="true">↗</span></a>
       </div>
       <p id="copy-status" class="manage-message" role="status"></p>
       <input id="public-link" class="share-address" type="url" aria-label="公开观看链接" readonly hidden>

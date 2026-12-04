@@ -180,8 +180,8 @@ h2 { font-weight: 900; letter-spacing: -.045em; font-size: clamp(39px, 4.3vw, 66
 .contact { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 24px; padding: clamp(24px, 4vw, 55px); color: white; background: var(--blue); }
 .contact h2 span { color: var(--yellow); margin-inline-start: .12em; }
 .contact p:last-child { margin-top: 13px; font-size: 14px; line-height: 1.7; }
-.email-button { background: var(--yellow); color: var(--ink); }
-.email-button:hover { background: white; }
+.contact-button { background: var(--yellow); color: var(--ink); }
+.contact-button:hover { background: white; }
 .site-footer { display: flex; gap: 20px; justify-content: space-between; padding-block: 23px 28px; color: var(--muted); font-size: 12px; font-weight: 600; }
 
 .footer-links { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px 18px; }
