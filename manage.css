@@ -11,6 +11,11 @@
 .manage-form label span { margin-inline-start: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
 .manage-form input, .manage-form textarea { min-width: 0; padding: 11px 12px; border: 1px solid #a8a498; background: #fffdf7; color: var(--ink); font: inherit; font-size: 16px; }
 .manage-form input { min-height: 46px; margin-bottom: 10px; }
+.manage-form #work-category { margin-bottom: 0; }
+.category-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.category-presets button { padding: 6px 10px; min-height: 38px; border: 1px solid var(--line); background: #fffdf7; color: var(--ink); font-size: 13px; font-weight: 700; }
+.category-presets button:hover { border-color: var(--blue); }
+.category-presets button[aria-pressed="true"] { border-color: var(--blue-deep); background: var(--blue-deep); color: white; }
 .manage-form textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
 .manage-form .button { margin-top: 12px; justify-self: start; }
 .manage-page button.button { border: 1px solid transparent; }

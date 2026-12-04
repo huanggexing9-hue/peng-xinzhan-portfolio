@@ -194,6 +194,25 @@ function newTag(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
+const categoryInput = form.elements.category;
+const categoryPresets = document.querySelector('#category-presets');
+const categoryButtons = categoryPresets.querySelectorAll('button');
+
+function updateCategorySelection() {
+  const value = categoryInput.value.trim();
+  for (const button of categoryButtons) {
+    button.setAttribute('aria-pressed', String(button.value === value));
+  }
+}
+
+for (const button of categoryButtons) {
+  button.addEventListener('click', () => {
+    categoryInput.value = button.value;
+    updateCategorySelection();
+  });
+}
+categoryInput.addEventListener('input', updateCategorySelection);
+
 form.addEventListener('submit', event => {
   event.preventDefault();
   const fields = new FormData(form);
@@ -214,7 +233,10 @@ changeDialog.querySelector('form').addEventListener('submit', event => {
 changeDialog.addEventListener('close', () => { selectedChange = undefined; });
 
 document.querySelector('#next-upload').addEventListener('click', () => {
-  if (pending?.action === 'upload' && snapshot?.[pending.tag]?.state === 'published') form.reset();
+  if (pending?.action === 'upload' && snapshot?.[pending.tag]?.state === 'published') {
+    form.reset();
+    updateCategorySelection();
+  }
   pending = undefined;
   progress.hidden = true;
   refreshLibrary.focus();
@@ -246,9 +268,11 @@ refreshLibrary.addEventListener('click', refreshStatus);
 window.addEventListener('focus', refreshStatus);
 if (pending?.action === 'upload') {
   form.elements.title.value = pending.title;
-  form.elements.category.value = pending.category;
+  categoryInput.value = pending.category;
   form.elements.description.value = pending.description;
 }
+updateCategorySelection();
+categoryPresets.hidden = false;
 renderProgress();
 refreshStatus();
 form.querySelector('[type="submit"]').disabled = false;

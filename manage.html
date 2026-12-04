@@ -8,8 +8,8 @@
   <title>作品管理 · 彭新展</title>
   <link rel="icon" href="assets/images/cat-cutout.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css?v=4">
-  <link rel="stylesheet" href="manage.css?v=2">
-  <script src="manage.js?v=2" defer></script>
+  <link rel="stylesheet" href="manage.css?v=3">
+  <script src="manage.js?v=3" defer></script>
 </head>
 <body class="manage-page">
   <a class="skip" href="#main">跳到正文</a>
@@ -62,8 +62,18 @@
         <form id="upload-form" class="manage-form" method="post">
           <label for="work-title">作品标题</label>
           <input id="work-title" name="title" type="text" required maxlength="70" pattern=".*\S.*" placeholder="例如《城市短片》">
-          <label for="work-category">分类 <span>选填</span></label>
-          <input id="work-category" name="category" type="text" maxlength="28" placeholder="剪辑作品">
+          <label for="work-category">作品分类 <span>选填</span></label>
+          <input id="work-category" name="category" type="text" maxlength="28" placeholder="点选下方分类，或自行填写">
+          <div id="category-presets" class="category-presets" role="group" aria-label="常用分类" hidden>
+            <button type="button" aria-pressed="false" value="AI 漫剧">AI 漫剧</button>
+            <button type="button" aria-pressed="false" value="AIGC 创作">AIGC 创作</button>
+            <button type="button" aria-pressed="false" value="猫 Meme">猫 Meme</button>
+            <button type="button" aria-pressed="false" value="剧情短片">剧情短片</button>
+            <button type="button" aria-pressed="false" value="本地化内容">本地化内容</button>
+            <button type="button" aria-pressed="false" value="照片混剪">照片混剪</button>
+            <button type="button" aria-pressed="false" value="节奏剪辑">节奏剪辑</button>
+            <button type="button" aria-pressed="false" value="转场与动效">转场与动效</button>
+          </div>
           <label for="work-description">简介 <span>选填</span></label>
           <textarea id="work-description" name="description" rows="4" maxlength="180" placeholder="可以写作品内容或你负责的部分"></textarea>
           <button class="button button-primary" type="submit" disabled>前往 GitHub 上传视频 <span aria-hidden="true">↗</span></button>
@@ -71,7 +81,7 @@
         <aside class="publish-guide" aria-labelledby="guide-heading">
           <h2 id="guide-heading">怎样发布</h2>
           <ol>
-            <li>在 GitHub 的附件区域（<span lang="en">Attach binaries</span>）选择一支 <strong>MP4 或 MOV</strong>，最长 10 分钟、最大 500 MB。</li>
+            <li>GitHub 的 Tag 会自动填好。在附件区域（<span lang="en">Attach binaries</span>）选择一支 <strong>MP4 或 MOV</strong>，最长 10 分钟、最大 500 MB。</li>
             <li>文件上传完成后点 <strong lang="en">Publish release</strong>，回到这里检查上线。</li>
           </ol>
           <p class="public-note">网站会自动生成封面。GitHub Releases 保留已上传的原始附件。</p>
