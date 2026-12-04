@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   sync:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'work-')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.release.tag_name, 'work-') ||
+      startsWith(github.event.release.tag_name, 'change-')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

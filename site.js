@@ -163,7 +163,29 @@ dialog.addEventListener('close', () => {
   lastTrigger?.focus({ preventScroll: true });
 });
 
-const filmCount = portfolioWorks.filter(work => work.type === 'video').length;
+const films = portfolioWorks.filter(work => work.type === 'video');
+const posterImages = Array.from(document.querySelectorAll('[data-poster-work]'));
+const usedImages = new Set(posterImages.map(slot => slot.dataset.posterWork));
+for (const image of posterImages) {
+  const preferred = films.find(work => work.id === image.dataset.posterWork);
+  const work = preferred || films.find(entry => !usedImages.has(entry.id));
+  if (!work) continue;
+  usedImages.add(work.id);
+  image.src = work.cover;
+  image.parentElement.hidden = false;
+}
+
+const watchButton = document.querySelector('.poster-watch');
+const featured = films.find(work => work.id === watchButton.dataset.open) || films[0];
+if (featured) {
+  watchButton.dataset.open = featured.id;
+  watchButton.querySelector('.poster-duration').textContent = featured.duration;
+  watchButton.hidden = false;
+  const credit = document.querySelector('.poster-credit');
+  credit.textContent = `选自《${featured.title}》`;
+  credit.hidden = false;
+}
+const filmCount = films.length;
 const projectCount = portfolioWorks.filter(work => work.type === 'web').length;
 document.querySelector('#work-count').textContent = `${filmCount} 支短片 / ${projectCount} 个 Web 项目`;
 renderWorks('all');

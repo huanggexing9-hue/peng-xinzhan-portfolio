@@ -8,9 +8,9 @@
   <title>彭新展 · 个人作品集</title>
   <link rel="icon" href="assets/images/cat-cutout.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css?v=4">
-  <script src="works.js?v=3" defer></script>
+  <script src="works.js?v=local" defer></script>
   <script src="uploads.js?v=local" defer></script>
-  <script src="site.js?v=5" defer></script>
+  <script src="site.js?v=6" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">跳到正文</a>
@@ -41,14 +41,14 @@
           <div class="poster-trim"><span>PXZ / 短片选集</span><span class="poster-registration"></span></div>
           <div class="poster-art">
             <div class="poster-type" lang="en"><span>CAT</span><span>MEME</span></div>
-            <div class="poster-frame frame-one"><img src="assets/images/confession.webp" alt="" width="1120" height="640"></div>
-            <div class="poster-frame frame-two"><img src="assets/images/shopping.webp" alt="" width="1120" height="640"></div>
+            <div class="poster-frame frame-one" hidden><img data-poster-work="confession" alt="" width="1120" height="640"></div>
+            <div class="poster-frame frame-two" hidden><img data-poster-work="shopping" alt="" width="1120" height="640"></div>
             <span class="poster-spark" aria-hidden="true">✦</span>
             <img class="cat" src="assets/images/cat-cutout.webp" alt="" width="372" height="478" fetchpriority="high">
           </div>
-          <div class="poster-credit">选自《妙脆角喜好视频》</div>
+          <div class="poster-credit" hidden></div>
         </div>
-        <button class="poster-watch" type="button" data-open="snack"><span class="play-icon" aria-hidden="true"></span> 播放短片 <span class="poster-duration" aria-hidden="true">0:26</span></button>
+        <button class="poster-watch" type="button" data-open="snack" hidden><span class="play-icon" aria-hidden="true"></span> 播放短片 <span class="poster-duration" aria-hidden="true"></span></button>
       </div>
     </section>
 
@@ -65,21 +65,8 @@
       <p class="visually-hidden" role="status" id="work-status"></p>
       <div class="work-grid" id="work-grid"></div>
       <noscript>
-        <p>启用 JavaScript 可筛选作品和查看详情，也可以直接打开视频。</p>
-        <ul>
-          <li><a href="assets/videos/puppet-horror.mp4">傀儡恐怖</a></li>
-          <li><a href="assets/videos/yinuo-hongzhuang.mp4?v=2">一诺红妆</a></li>
-          <li><a href="assets/videos/confession.mp4">初三那年，我向班里沉默寡言的她表白了</a></li>
-          <li><a href="assets/videos/snack.mp4">妙脆角喜好视频</a></li>
-          <li><a href="assets/videos/guests.mp4">当妈妈说家里马上要来客人</a></li>
-          <li><a href="assets/videos/shopping.mp4">购物节</a></li>
-          <li><a href="assets/videos/0623.mp4">0623</a></li>
-          <li><a href="assets/videos/pendulum.mp4">钟摆</a></li>
-          <li><a href="assets/videos/photo-rotation.mp4">3D 照片轮转</a></li>
-          <li><a href="assets/videos/split-screen.mp4">分屏卡点</a></li>
-          <li><a href="assets/videos/color-restart.mp4">重启色彩</a></li>
-          <li><a href="assets/videos/layered-text.mp4">双层文字</a></li>
-        </ul>
+        <p>启用 JavaScript 可筛选作品和查看详情。</p>
+        <!-- video fallback -->
       </noscript>
     </section>
 
@@ -114,7 +101,6 @@
   <footer class="site-footer shell">
     <span>© 彭新展 <span aria-hidden="true">/</span> 个人作品集</span>
     <div class="footer-links">
-      <a href="manage.html">作品管理</a>
       <a href="#top">返回顶部 <span aria-hidden="true">↑</span></a>
     </div>
   </footer>

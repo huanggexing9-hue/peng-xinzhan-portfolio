@@ -1,7 +1,9 @@
 """Package the static site and its published portfolio video uploads."""
 
 import argparse
+from dataclasses import dataclass, field
 import hashlib
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -9,15 +11,19 @@ import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
-    "index.html", "styles.css", "site.js", "works.js",
+    "index.html", "styles.css", "site.js",
     "manage.html", "manage.js", "manage.css",
 )
-TAG_PATTERN = re.compile(r"work-[a-z0-9]{1,16}-[a-f0-9]{8}")
+UPLOAD_TAG = re.compile(r"work-[a-z0-9]{1,16}-[a-f0-9]{8}")
+CHANGE_TAG = re.compile(r"change-[a-z0-9]{1,16}-[a-f0-9]{8}")
+CHANGE_ACTIONS = {"替换视频": "replace", "从网站删除": "hide", "恢复上线": "restore"}
+STATIC_ASSETS = ("assets/images/cat-cutout.webp", "assets/images/portrait.webp")
 SUPPORTED_EXTENSIONS = {".mp4", ".mov"}
 MAX_UPLOAD_BYTES = 500_000_000
 MAX_DURATION_SECONDS = 600
@@ -44,14 +50,14 @@ class Releases:
             request.add_unredirected_header("Authorization", f"Bearer {self.token}")
         return urlopen(request, timeout=90)
 
-    def published_works(self):
+    def published_releases(self):
         page = 1
         while True:
             with self.request(f"?per_page=50&page={page}") as response:
                 releases = json.load(response)
             yield from (release for release in releases if (
                 not release["draft"] and release["published_at"]
-                and TAG_PATTERN.fullmatch(release["tag_name"])
+                and (UPLOAD_TAG.fullmatch(release["tag_name"]) or CHANGE_TAG.fullmatch(release["tag_name"]))
             ))
             if len(releases) < 50:
                 return
@@ -129,68 +135,174 @@ def prepare_video(source, video, poster):
     return duration, width < height
 
 
-def build_work(releases, release, working_files, output, remaining_bytes):
+def build_media(releases, release, output, remaining_bytes):
     asset = video_asset(release)
     slug = release["tag_name"]
-    source = working_files / "source.mp4"
-    encoded = working_files / "playback.mp4"
-    frame = working_files / "poster.webp"
-    releases.download(asset, source)
-    duration, portrait = prepare_video(source, encoded, frame)
-    size = encoded.stat().st_size + frame.stat().st_size
-    if size > remaining_bytes:
-        raise UploadError("作品集容量已满。请缩小视频或移除其他上传的作品。")
-    video = f"assets/videos/{slug}-{int(asset['id'])}.mp4"
-    poster = f"assets/images/{slug}-{int(asset['id'])}.webp"
-    shutil.move(encoded, output / video)
-    shutil.move(frame, output / poster)
+    with TemporaryDirectory(prefix="portfolio-video-") as directory:
+        temporary = Path(directory)
+        source = temporary / "source.mp4"
+        encoded = temporary / "playback.mp4"
+        frame = temporary / "poster.webp"
+        releases.download(asset, source)
+        duration, portrait = prepare_video(source, encoded, frame)
+        size = encoded.stat().st_size + frame.stat().st_size
+        if size > remaining_bytes:
+            raise UploadError("作品集容量已满。请缩小视频，或先从网站删除其他作品。")
+        video = f"assets/videos/{slug}-{int(asset['id'])}.mp4"
+        poster = f"assets/images/{slug}-{int(asset['id'])}.webp"
+        shutil.move(encoded, output / video)
+        shutil.move(frame, output / poster)
 
-    title = (release["name"] or "").strip() or Path(asset["name"]).stem
+    minutes, seconds = divmod(round(duration), 60)
+    return {
+        "duration": f"{minutes}:{seconds:02d}", "cover": poster,
+        "poster": poster, "video": video, "portrait": portrait,
+    }, size
+
+
+def uploaded_work(release):
+    fallback = next((Path(asset["name"]).stem for asset in release["assets"]), "未命名作品")
+    title = (release["name"] or "").strip() or fallback
     description = (release["body"] or "").strip()
     category = "剪辑作品"
     first_line, _, rest = description.partition("\n")
     if first_line.startswith("作品分类："):
         category = first_line.removeprefix("作品分类：").strip()[:28] or category
         description = rest.strip()
-    minutes, seconds = divmod(round(duration), 60)
     return {
-        "id": slug, "type": "video", "title": title[:70], "category": category,
-        "description": description[:180], "duration": f"{minutes}:{seconds:02d}",
-        "cover": poster, "poster": poster, "video": video, "portrait": portrait,
-    }, size
+        "id": release["tag_name"], "type": "video", "title": title[:70],
+        "category": category, "description": description[:180],
+    }
+
+
+@dataclass
+class WorkPlan:
+    work: dict
+    upload: dict | None = None
+    replacements: list = field(default_factory=list)
+    visible: bool = True
+    visibility_change: str | None = None
+
+
+def plan_works(base_works, releases, status):
+    original = [WorkPlan(work) for work in base_works]
+    uploaded = []
+    by_id = {item.work["id"]: item for item in original}
+    for release in sorted(releases, key=lambda item: (item["published_at"], item["id"])):
+        tag = release["tag_name"]
+        if UPLOAD_TAG.fullmatch(tag):
+            item = WorkPlan(uploaded_work(release), upload=release)
+            by_id[tag] = item
+            uploaded.append(item)
+            continue
+
+        if not CHANGE_TAG.fullmatch(tag):
+            continue
+        lines = (release["body"] or "").strip().splitlines()
+        if len(lines) >= 2 and lines[0].startswith("作品操作：") and lines[1].startswith("目标作品："):
+            action = CHANGE_ACTIONS.get(lines[0].removeprefix("作品操作：").strip())
+            target = by_id.get(lines[1].removeprefix("目标作品：").strip())
+        else:
+            action, target = None, None
+        if not action or not target or target.work["type"] != "video":
+            status[tag] = {"state": "error", "message": "找不到要更新的视频。请回到管理页重新选择作品。"}
+        elif action == "replace":
+            target.replacements.append(release)
+            status[tag] = {"state": "superseded"}
+        else:
+            if target.visibility_change:
+                status[target.visibility_change] = {"state": "superseded"}
+            target.visible = action == "restore"
+            target.visibility_change = tag
+            status[tag] = {"state": "published"}
+    return original, uploaded
+
+
+def media_paths(work):
+    return {urlsplit(work[key]).path for key in ("video", "cover", "poster") if key in work}
+
+
+def copy_asset(path, output):
+    shutil.copy2(ROOT / path, output / path)
 
 
 def assemble_site(releases, output):
     output.mkdir(parents=True, exist_ok=False)
     for filename in SOURCE_FILES:
         shutil.copy2(ROOT / filename, output / filename)
-    shutil.copytree(ROOT / "assets", output / "assets")
-    remaining_bytes = MAX_SITE_BYTES - sum(
-        file.stat().st_size for file in output.rglob("*") if file.is_file()
-    )
-    catalog = []
-    status = {}
-    # Earlier uploads retain priority if the collection reaches its size limit.
-    for release in sorted(releases.published_works(), key=lambda item: (item["published_at"], item["id"])):
-        slug = release["tag_name"]
-        try:
-            with TemporaryDirectory(prefix="portfolio-video-") as directory:
-                work, size = build_work(releases, release, Path(directory), output, remaining_bytes)
-        except UploadError as error:
-            print(f"{slug}: {error}", flush=True)
-            status[slug] = {"state": "error", "message": str(error)}
-        else:
-            catalog.append(work)
-            remaining_bytes -= size
-            status[slug] = {"state": "published"}
-            print(f"{slug}: processed", flush=True)
+    (output / "assets/images").mkdir(parents=True)
+    (output / "assets/videos").mkdir()
+    for path in STATIC_ASSETS:
+        copy_asset(path, output)
 
-    script = f"const uploadedWorks = {json.dumps(list(reversed(catalog)), ensure_ascii=True, indent=2)};\n"
-    (output / "uploads.js").write_text(script, encoding="utf-8")
+    base_works = json.loads((ROOT / "works.js").read_text(encoding="utf-8").strip().removeprefix("const works = ").removesuffix(";"))
+    status = {}
+    original, uploaded = plan_works(base_works, releases.published_releases(), status)
+    # Reserve space for original media so a failed replacement can keep its previous version.
+    original_sizes = {
+        item.work["id"]: sum((ROOT / path).stat().st_size for path in media_paths(item.work))
+        for item in original if item.visible
+    }
+    remaining = MAX_SITE_BYTES - sum(original_sizes.values()) - sum((ROOT / path).stat().st_size for path in STATIC_ASSETS)
+    visible_works = {}
+    library = {}
+    for item in [*uploaded, *original]:
+        metadata = item.work
+        work_id = metadata["id"]
+        working = None
+        state = "hidden"
+        if item.visible:
+            reserve = original_sizes.get(work_id, 0)
+            # Try the newest replacement first. Keep the preceding version if conversion fails.
+            candidates = list(reversed(item.replacements))
+            if item.upload:
+                candidates.append(item.upload)
+            for release in candidates:
+                tag = release["tag_name"]
+                try:
+                    media, size = build_media(releases, release, output, remaining + reserve)
+                except UploadError as error:
+                    print(f"{tag}: {error}", flush=True)
+                    status[tag] = {"state": "error", "message": str(error)}
+                else:
+                    working = {**metadata, **media}
+                    remaining += reserve - size
+                    status[tag] = {"state": "published"}
+                    print(f"{tag}: processed", flush=True)
+                    break
+            if not working and not item.upload:
+                working = metadata
+                for path in media_paths(working):
+                    copy_asset(path, output)
+            state = "published" if working else "error"
+        if item.upload and state != "error":
+            status[work_id] = {"state": state}
+        if item.visibility_change and state == "error":
+            message = status[work_id]["message"]
+            status[item.visibility_change] = {"state": "error", "message": message}
+        if working:
+            visible_works[work_id] = working
+        if metadata["type"] == "video":
+            entry = {key: metadata[key] for key in ("id", "title", "category")}
+            entry["state"] = state
+            library[work_id] = entry
+
+    public_base = [visible_works[item.work["id"]] for item in original if item.work["id"] in visible_works]
+    public_uploads = [visible_works[item.work["id"]] for item in reversed(uploaded) if item.work["id"] in visible_works]
+    status["library"] = [library[item.work["id"]] for item in [*reversed(uploaded), *original] if item.work["id"] in library]
+    homepage = (output / "index.html").read_text(encoding="utf-8")
+    for variable, filename, entries in [("works", "works.js", public_base), ("uploadedWorks", "uploads.js", public_uploads)]:
+        script = f"const {variable} = {json.dumps(entries, ensure_ascii=True, indent=2)};\n"
+        (output / filename).write_text(script, encoding="utf-8")
+        version = hashlib.sha256(script.encode()).hexdigest()[:12]
+        homepage = homepage.replace(f"{filename}?v=local", f"{filename}?v={version}")
+    links = [
+        f'<li><a href="{escape(work["video"], quote=True)}">{escape(work["title"])}</a></li>'
+        for work in [*public_uploads, *public_base] if work["type"] == "video"
+    ]
+    fallback = "<ul>" + "".join(links) + "</ul>" if links else ""
+    (output / "index.html").write_text(homepage.replace("<!-- video fallback -->", fallback), encoding="utf-8")
     (output / "upload-status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
-    version = hashlib.sha256(script.encode()).hexdigest()[:12]
-    homepage = output / "index.html"
-    homepage.write_text(homepage.read_text(encoding="utf-8").replace("uploads.js?v=local", f"uploads.js?v={version}"), encoding="utf-8")
 
 
 def main():
