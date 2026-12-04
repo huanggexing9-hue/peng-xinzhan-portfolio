@@ -217,7 +217,7 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const fields = new FormData(form);
   const title = fields.get('title').trim();
-  const category = fields.get('category').trim() || '剪辑作品';
+  const category = fields.get('category').trim() || '剪辑与动效';
   const description = fields.get('description').trim();
   const retry = pending?.action === 'upload' && !snapshot?.[pending.tag] &&
     pending.title === title && pending.category === category && pending.description === description;

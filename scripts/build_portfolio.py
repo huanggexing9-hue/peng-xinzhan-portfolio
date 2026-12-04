@@ -164,7 +164,7 @@ def uploaded_work(release):
     fallback = next((Path(asset["name"]).stem for asset in release["assets"]), "未命名作品")
     title = (release["name"] or "").strip() or fallback
     description = (release["body"] or "").strip()
-    category = "剪辑作品"
+    category = "剪辑与动效"
     first_line, _, rest = description.partition("\n")
     if first_line.startswith("作品分类："):
         category = first_line.removeprefix("作品分类：").strip()[:28] or category
